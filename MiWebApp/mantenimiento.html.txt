@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ficha de Inspección y Mantenimiento</title>
+    <!-- Tailwind CSS para diseño adaptable -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Librerías para Gráficos y PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <!-- jsPDF y autoTable se cargarán dinámicamente -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            transition: background-color 0.3s ease;
+        }
+
+        .tab-button {
+            transition: all 0.3s ease;
+        }
+
+        .tab-button.active {
+            background-color: #e2e8f0;
+            border-color: #3b82f6;
+            color: #1e40af;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Estilo para los radio buttons personalizados de estado general */
+        .radio-container {
+            display: inline-flex;
+            gap: 12px;
+            padding: 8px;
+            background-color: #f1f5f9;
+            border-radius: 9999px;
+        }
+
+        .radio-label-group input[type="radio"] {
+            display: none;
+        }
+
+        .radio-label {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .radio-label-group input[type="radio"]:checked+.radio-label {
+            background-color: #3b82f6;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Estilo para el modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(2px);
+        }
+
+        .modal-content {
+            margin: 15% auto;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            border-radius: 12px;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Contenedor Principal -->
+    <div class="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-extrabold text-gray-800">Ficha de Inspección y Mantenimiento</h1>
+            <p id="userIdDisplay" class="text-sm text-gray-500 mt-1">ID de Usuario: Cargando...</p>
+        </header>
+
+        <!-- Navegación de Pestañas -->
+        <div class="flex border-b border-gray-200 mb-6 bg-white p-2 rounded-lg shadow-md">
+            <button id="tabNewReport"
+                class="tab-button active flex-1 p-3 text-lg font-semibold rounded-lg text-gray-700 hover:bg-gray-100 transition duration-200"
+                onclick="openTab('newReport')">Nueva Ficha</button>
+            <button id="tabHistory"
+                class="tab-button flex-1 p-3 text-lg font-semibold rounded-lg text-gray-700 hover:bg-gray-100 transition duration-200"
+                onclick="openTab('history')">Historial</button>
+            <button id="tabTrends"
+                class="tab-button flex-1 p-3 text-lg font-semibold rounded-lg text-gray-700 hover:bg-gray-100 transition duration-200"
+                onclick="openTab('trends')">Gráficos de Tendencia</button>
+        </div>
+
+        <!-- Contenido de la Pestaña 1: Nueva Ficha -->
+        <div id="newReport" class="tab-content active bg-white p-6 rounded-xl shadow-lg">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">1. Datos Generales de la Inspección</h2>
+            <form id="reportForm">
+
+                <!-- Fila 1: Fecha, Equipo, Responsable -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label for="date" class="block text-sm font-medium text-gray-700 mb-1">Fecha de Inspección</label>
+                        <input type="date" id="date" required
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 shadow-sm">
+                    </div>
+                    <div>
+                        <label for="equipment" class="block text-sm font-medium text-gray-700 mb-1">Activo Principal</label>
+                        <input type="text" id="equipment" placeholder="Ej: Sala de Bombas Collao 61" required
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 shadow-sm">
+                    </div>
+                    <div>
+                        <label for="inspector" class="block text-sm font-medium text-gray-700 mb-1">Responsable</label>
+                        <input type="text" id="inspector" placeholder="Nombre del Inspector" required
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 shadow-sm">
+                    </div>
+                </div>
+
+                <!-- Sección de Horas de Funcionamiento -->
+                <div class="mb-6">
+                    <label for="runningHours" class="block text-sm font-medium text-gray-700 mb-1">Horas de Funcionamiento del Sistema (h)</label>
+                    <input type="number" id="runningHours" placeholder="Ej: 15400" required
+                        class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 shadow-sm">
+                </div>
+                
+                <!-- SECCIÓN DE LECTURAS TÉCNICAS POR COMPONENTE (TABLA DE CONTROL) -->
+                <h3 class="text-xl font-semibold mt-6 mb-3 text-gray-700 border-b border-gray-100 pb-1">2. Lecturas de Corriente (Motores)</h3>
+                <div class="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                    <p class="text-sm text-gray-600 mb-3">Registra la corriente de los motores (Ej: Bombas).</p>
+                    
+                    <div id="componentTableContainer" class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-blue-200">
+                            <thead>
+                                <tr class="text-left text-sm font-medium text-blue-800 bg-blue-100">
+                                    <th class="p-3">Componente (Tag)</th>
+                                    <th class="p-3 w-1/5">Corriente Nominal (A)</th>
+                                    <th class="p-3 w-1/5">Corriente Medida (A)</th>
+                                    <th class="p-3 w-1/12 text-center"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="componentReadingsBody" class="divide-y divide-blue-200 bg-white">
+                                <!-- Filas dinámicas se insertan aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <button type="button" id="addComponentButton"
+                        class="mt-4 w-full py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition duration-200 text-sm flex items-center justify-center">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                        Añadir Motor/Componente
+                    </button>
+                </div>
+                
+                <!-- SECCIÓN DE LISTAS DE VERIFICACIÓN DETALLADAS -->
+                <h3 class="text-xl font-semibold mt-6 mb-3 text-gray-700 border-b border-gray-100 pb-1">3. Listas de Verificación Detalladas</h3>
+                <div class="space-y-6">
+                    <!-- 3.1 Revisión Bombas (6.- Revisión Bombas en Ficha Collao) -->
+                    <div id="checkListContainer_Bombas" class="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                        <h4 class="text-lg font-bold text-gray-800 mb-3">3.1 Revisión Bombas (Mecánica y Eléctrica)</h4>
+                        <!-- La lista se llena con JS -->
+                    </div>
+                    
+                    <!-- 3.2 Revisión Tablero de Control (7.- Revisión Tablero de Control en Ficha Collao) -->
+                    <div id="checkListContainer_Tablero" class="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                        <h4 class="text-lg font-bold text-gray-800 mb-3">3.2 Revisión Tablero de Control</h4>
+                        <!-- La lista se llena con JS -->
+                    </div>
+                </div>
+
+                <!-- Campo de Observaciones -->
+                <div class="mb-6 mt-6">
+                    <label for="observations" class="block text-sm font-medium text-gray-700 mb-1">4. Observaciones Generales (Detalle cualquier NO OK, condición crítica o acción requerida)</label>
+                    <textarea id="observations" rows="4"
+                        placeholder="Detalles sobre el estado, ruido anormal, vibración o cualquier anomalía detectada..."
+                        class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 shadow-sm"></textarea>
+                </div>
+
+                <!-- Sección de Estado (Radio Buttons) -->
+                <div class="mb-8 p-4 bg-green-50 rounded-lg border border-green-200">
+                    <p class="text-md font-semibold text-green-800 mb-3">5. Estado General del Mantenimiento:</p>
+                    <div class="radio-container">
+                        <div class="radio-label-group">
+                            <input type="radio" id="statusOk" name="status" value="OK" required>
+                            <label for="statusOk" class="radio-label bg-green-500 hover:bg-green-600">✅ OK</label>
+                        </div>
+                        <div class="radio-label-group">
+                            <input type="radio" id="statusRequires" name="status" value="Requiere Acción" required>
+                            <label for="statusRequires" class="radio-label bg-yellow-500 hover:bg-yellow-600">⚠️ Requiere Acción</label>
+                        </div>
+                        <div class="radio-label-group">
+                            <input type="radio" id="statusCritical" name="status" value="Crítico" required>
+                            <label for="statusCritical" class="radio-label bg-red-500 hover:bg-red-600">🚨 Crítico</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campo de Email -->
+                <div class="mb-6">
+                    <label for="emailRecipient" class="block text-sm font-medium text-gray-700 mb-1">Email del Receptor (Simulación de Notificación)</label>
+                    <input type="email" id="emailRecipient" placeholder="correo@ejemplo.com"
+                        class="w-full p-3 border border-gray-300 rounded-lg focus:ring-yellow-500 focus:border-yellow-500 shadow-sm">
+                    <p class="text-xs text-gray-500 mt-1 text-gray-600">El envío real de correo requiere un servicio de backend. Aquí se simulará.</p>
+                </div>
+
+
+                <!-- Botón de Guardar -->
+                <button type="submit" id="saveButton"
+                    class="w-full py-3 bg-green-600 text-white font-bold text-lg rounded-xl shadow-lg hover:bg-green-700 transition duration-200 transform hover:scale-[1.01]">
+                    Guardar Ficha, Generar PDF y Enviar
+                </button>
+            </form>
+        </div>
+
+        <!-- Contenido de la Pestaña 2: Historial -->
+        <div id="history" class="tab-content bg-white p-6 rounded-xl shadow-lg">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">Historial de Fichas Guardadas</h2>
+            <div id="historyList" class="space-y-4">
+                <p class="text-center text-gray-500">Cargando historial...</p>
+            </div>
+        </div>
+
+        <!-- Contenido de la Pestaña 3: Gráficos de Tendencia -->
+        <div id="trends" class="tab-content bg-white p-6 rounded-xl shadow-lg">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">Gráficos de Tendencia del Activo</h2>
+            <p class="text-sm text-gray-600 mb-4">Esta pestaña muestra la tendencia de Horas de Funcionamiento y Corriente Medida promedio del sistema.</p>
+            <div id="chartContainer" class="space-y-8">
+                <div class="p-4 border rounded-lg shadow-inner bg-gray-50">
+                    <h3 class="text-lg font-semibold mb-2">Promedio de Corriente Medida (A)</h3>
+                    <canvas id="currentChart"></canvas>
+                </div>
+                <div class="p-4 border rounded-lg shadow-inner bg-gray-50">
+                    <h3 class="text-lg font-semibold mb-2">Horas de Funcionamiento (h)</h3>
+                    <canvas id="hoursChart"></canvas>
+                </div>
+                <p id="trendMessage" class="text-center text-gray-500"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Notificaciones (Reemplaza a alert/confirm) -->
+    <div id="appModal" class="modal">
+        <div class="modal-content bg-white shadow-2xl">
+            <h3 id="modalTitle" class="text-xl font-bold mb-3 text-gray-800"></h3>
+            <p id="modalMessage" class="text-gray-600 mb-5"></p>
+            <div class="flex justify-end">
+                <button id="modalCloseButton"
+                    class="px-5 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition duration-200">
+                    Aceptar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // ====================================================================
+        // CONFIGURACIÓN E INICIALIZACIÓN DE FIREBASE
+        // ====================================================================
+
+        // 1. Firebase Imports
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, addDoc, onSnapshot, collection, query, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 2. Variables de Entorno
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Configurar nivel de log (opcional, para depuración)
+        setLogLevel('debug');
+
+        // Variables globales para Firebase, el usuario y reportes
+        let app, db, auth, userId, collectionPath;
+        let isAuthReady = false; // Bandera para asegurar operaciones después de la autenticación
+        let globalReports = []; // Almacena los reportes para los gráficos de tendencia
+
+        const userIdDisplay = document.getElementById('userIdDisplay');
+        const componentReadingsBody = document.getElementById('componentReadingsBody');
+
+        // 3. Inicialización y Autenticación
+        async function initializeFirebase() {
+            if (Object.keys(firebaseConfig).length === 0) {
+                console.error("Error: firebaseConfig no está definido. La aplicación no puede inicializarse.");
+                userIdDisplay.textContent = 'ID de Usuario: Error de Configuración';
+                return;
+            }
+
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            // Observador de estado de autenticación
+            onAuthStateChanged(auth, async (user) => {
+                let currentUserId;
+
+                if (user) {
+                    currentUserId = user.uid;
+                } else {
+                    // Intenta iniciar sesión con token personalizado o anónimamente
+                    try {
+                        if (initialAuthToken) {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                            currentUserId = auth.currentUser.uid;
+                        } else {
+                            await signInAnonymously(auth);
+                            currentUserId = auth.currentUser.uid;
+                        }
+                    } catch (error) {
+                        console.error("Error durante la autenticación:", error);
+                        currentUserId = crypto.randomUUID();
+                    }
+                }
+                
+                userId = currentUserId;
+                collectionPath = `artifacts/${appId}/users/${userId}/reports`;
+
+                userIdDisplay.textContent = `ID de Usuario: ${userId}`;
+
+                isAuthReady = true;
+                console.log(`Firebase inicializado. UserID: ${userId}`);
+                
+                addComponentRow(); 
+                initializeChecklists(); // Llenar las listas de verificación
+                loadHistory();
+            });
+        }
+
+        // ====================================================================
+        // FUNCIONALIDAD DE LA APP
+        // ====================================================================
+
+        // Referencias a elementos del DOM para el modal
+        const modal = document.getElementById('appModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalCloseButton = document.getElementById('modalCloseButton');
+
+        // Función para mostrar el modal de notificación
+        function showModal(title, message) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modal.style.display = 'block';
+        }
+
+        // Event listener para cerrar el modal
+        modalCloseButton.onclick = function () {
+            modal.style.display = 'none';
+        }
+
+        window.onclick = function (event) {
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Función para cambiar de pestaña
+        window.openTab = function (tabName) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+
+            document.getElementById(tabName).classList.add('active');
+            document.getElementById(`tab${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`).classList.add('active');
+
+            if (tabName === 'trends' && isAuthReady) {
+                renderTrends(globalReports);
+            }
+        }
+
+        // --- LÓGICA DE LA TABLA DINÁMICA DE COMPONENTES ---
+
+        function addComponentRow(component = null) {
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-blue-50 transition duration-150';
+
+            const defaultName = component ? component.name : '';
+            const defaultNominal = component ? component.nominal : '';
+            const defaultMeasured = component ? component.measured : '';
+
+            tr.innerHTML = `
+                <td class="p-3">
+                    <input type="text" value="${defaultName}" placeholder="Ej: Bomba P-101"
+                        class="w-full p-2 border border-gray-300 rounded-lg text-sm component-name" required>
+                </td>
+                <td class="p-3">
+                    <input type="number" step="0.01" value="${defaultNominal}" placeholder="Nominal (A)"
+                        class="w-full p-2 border border-gray-300 rounded-lg text-sm component-nominal" required>
+                </td>
+                <td class="p-3">
+                    <input type="number" step="0.01" value="${defaultMeasured}" placeholder="Medida (A)"
+                        class="w-full p-2 border border-gray-300 rounded-lg text-sm component-measured" required>
+                </td>
+                <td class="p-3 text-center">
+                    <button type="button" class="text-red-500 hover:text-red-700 remove-component-btn">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                </td>
+            `;
+
+            componentReadingsBody.appendChild(tr);
+
+            // Añadir listener para eliminar fila
+            tr.querySelector('.remove-component-btn').addEventListener('click', () => {
+                if (componentReadingsBody.childElementCount > 1) {
+                    tr.remove();
+                } else {
+                    showModal('Aviso', 'Debe haber al menos un motor/componente registrado en la ficha.');
+                }
+            });
+        }
+
+        // Listener para el botón de añadir componente
+        document.getElementById('addComponentButton').addEventListener('click', () => {
+            addComponentRow();
+        });
+
+
+        // --- LÓGICA DE LISTAS DE VERIFICACIÓN DETALLADAS ---
+
+        const checklists = {
+            Bombas: [
+                'Inspección filtración Sellos (6.4)',
+                'Inspección filtraciones Juntas de dilatación (6.3)',
+                'Verificación de Ruido y Vibración (6.1)',
+                'Revisión Nivel de Aceite/Lubricación',
+                'Verificación Partida (6.6)',
+                'Verificación I/V/Z (Corriente, Voltaje, Impedancia) (6.9)',
+                'Otros (6.10)',
+            ],
+            Tablero: [
+                'Limpieza Tablero (7.1)',
+                'Inspección visual sobrecalentamientos (7.2)',
+                'Revisión Contactores (7.3)',
+                'Revisión luces piloto (7.4)',
+                'Prueba de bombas modo manual (7.5)',
+                'Prueba bombas en modo automático (7.6)',
+                'Verificación alternancia de bombas (7.7)',
+                'Otros (7.8)',
+            ]
+        };
+
+        // Función para renderizar una lista de verificación
+        function initializeChecklists() {
+            for (const key in checklists) {
+                const container = document.getElementById(`checkListContainer_${key}`);
+                const items = checklists[key];
+                
+                const listHtml = items.map((item, index) => `
+                    <div class="flex flex-col sm:flex-row sm:items-center py-2 border-b border-gray-100 last:border-b-0">
+                        <label class="flex-1 text-sm font-medium text-gray-700 sm:pr-4">${item}</label>
+                        <div class="flex items-center space-x-4 mt-1 sm:mt-0">
+                            <div class="flex items-center">
+                                <input id="${key}_${index}_ok" type="radio" name="${key}_${index}_status" value="OK" class="h-4 w-4 text-green-600 border-gray-300 focus:ring-green-500" required>
+                                <label for="${key}_${index}_ok" class="ml-2 text-sm text-green-700">OK</label>
+                            </div>
+                            <div class="flex items-center">
+                                <input id="${key}_${index}_fail" type="radio" name="${key}_${index}_status" value="FAIL" class="h-4 w-4 text-red-600 border-gray-300 focus:ring-red-500" required>
+                                <label for="${key}_${index}_fail" class="ml-2 text-sm text-red-700">Fallo/Obs</label>
+                            </div>
+                            <input type="text" placeholder="Detalle si Fallo/Obs" data-item-id="${key}_${index}"
+                                class="w-full sm:w-48 p-1.5 border border-gray-300 rounded-lg text-xs check-observation">
+                        </div>
+                    </div>
+                `).join('');
+                
+                container.innerHTML += `<div class="space-y-2">${listHtml}</div>`;
+            }
+        }
+
+        // Función para obtener los resultados de las listas de verificación
+        function getChecklistResults() {
+            const results = {};
+            for (const section in checklists) {
+                results[section] = checklists[section].map((item, index) => {
+                    const status = document.querySelector(`input[name="${section}_${index}_status"]:checked`)?.value;
+                    const observation = document.querySelector(`input[data-item-id="${section}_${index}"]`)?.value.trim() || '';
+                    
+                    return {
+                        item: item,
+                        status: status || 'PENDIENTE',
+                        observation: observation
+                    };
+                });
+            }
+            return results;
+        }
+
+        // Función SIMULADA para enviar correo electrónico
+        async function sendEmail(report, email) {
+            if (!email) return false;
+            await new Promise(resolve => setTimeout(resolve, 800)); 
+            console.log(`Correo simulado enviado a ${email} con el reporte:`, report);
+            return true;
+        }
+
+        // Función para generar PDF (Implementación con jsPDF)
+        async function generatePDF(report, docId) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFont('helvetica');
+            doc.setTextColor(30, 30, 30); 
+
+            // Títulos y metadatos
+            doc.setFontSize(22);
+            doc.text("Ficha de Mantenimiento", 105, 20, null, null, "center");
+            doc.setFontSize(10);
+            doc.text(`Generado: ${new Date().toLocaleDateString('es-ES')}`, 105, 27, null, null, "center");
+
+            doc.setDrawColor(200, 200, 200);
+            doc.setLineWidth(0.5);
+            doc.line(10, 30, 200, 30); 
+
+            let y = 38; // Posición Y inicial para el contenido
+
+            // 1. Sección de Datos Generales
+            doc.setFontSize(14);
+            doc.text("1. Datos Generales de la Inspección", 10, y);
+            y += 8;
+            doc.setFontSize(11);
+            doc.text(`ID Ficha: ${docId}`, 10, y);
+            y += 6;
+            doc.text(`Fecha: ${report.date}`, 10, y);
+            doc.text(`Responsable: ${report.inspector}`, 100, y); 
+            y += 6;
+            doc.text(`Activo Principal: ${report.equipment}`, 10, y);
+            doc.text(`Horas de Funcionamiento: ${report.runningHours} h`, 100, y); 
+            y += 10;
+            
+            // 2. Sección de Lecturas Técnicas por Componente (TABLA DE CORRIENTE)
+            doc.setFontSize(14);
+            doc.text("2. Lecturas de Corriente (Motores)", 10, y);
+            y += 8;
+            
+            const tableData = report.componentReadings.map(c => {
+                const nominal = parseFloat(c.nominal);
+                const measured = parseFloat(c.measured);
+                let status = 'OK';
+                if (measured > nominal * 1.05) status = 'ALTO';
+                if (measured < nominal * 0.95) status = 'BAJO';
+
+                return [
+                    c.name,
+                    `${c.nominal} A`,
+                    `${c.measured} A`,
+                    status
+                ];
+            });
+
+            const tableHeaders = [['Componente (Tag)', 'Corriente Nominal', 'Corriente Medida', 'Estado']];
+            
+            doc.autoTable({
+                startY: y,
+                head: tableHeaders,
+                body: tableData,
+                theme: 'striped',
+                headStyles: { fillColor: [59, 130, 246] }, // Azul
+                styles: { fontSize: 10, cellPadding: 2 },
+                columnStyles: {
+                    0: { cellWidth: 70 },
+                    1: { cellWidth: 40 },
+                    2: { cellWidth: 40 },
+                    3: { cellWidth: 30, halign: 'center' }
+                }
+            });
+
+            y = doc.autoTable.previous.finalY + 8; // Actualizar posición Y después de la tabla
+            
+            // 3. Sección de Listas de Verificación Detalladas
+            doc.setFontSize(14);
+            doc.text("3. Listas de Verificación Detalladas", 10, y);
+            y += 8;
+            
+            const checks = report.checklists;
+
+            for (const section in checks) {
+                // Agregar encabezado de sección de checklist
+                if (y > 280) { doc.addPage(); y = 20; }
+                doc.setFontSize(12);
+                doc.setTextColor(59, 130, 246); // Azul
+                doc.text(`3.${Object.keys(checks).indexOf(section) + 1} Revisión ${section}`, 10, y);
+                doc.setTextColor(30, 30, 30); // Volver a gris oscuro
+                y += 5;
+
+                const checkTableData = checks[section].map(c => [
+                    c.item,
+                    c.status,
+                    c.observation || '-'
+                ]);
+
+                doc.autoTable({
+                    startY: y,
+                    head: [['Punto de Inspección', 'Estado', 'Detalle/Observación']],
+                    body: checkTableData,
+                    theme: 'grid',
+                    headStyles: { fillColor: [200, 200, 200], textColor: [30, 30, 30] }, // Gris claro
+                    styles: { fontSize: 9, cellPadding: 1.5 },
+                    columnStyles: {
+                        0: { cellWidth: 80 },
+                        1: { cellWidth: 20, halign: 'center' },
+                        2: { cellWidth: 90 }
+                    }
+                });
+                y = doc.autoTable.previous.finalY + 5;
+            }
+
+            // 4. Sección de Observaciones y Estado
+            if (y > 270) { doc.addPage(); y = 20; }
+            doc.setFontSize(14);
+            doc.text("4. Observaciones Generales y 5. Estado", 10, y);
+            y += 8;
+            doc.setFontSize(11);
+            
+            // Estado (5.)
+            const statusColor = report.status === 'OK' ? [0, 150, 0] : report.status === 'Requiere Acción' ? [255, 165, 0] : [255, 0, 0];
+            doc.setFillColor(statusColor[0], statusColor[1], statusColor[2]);
+            doc.rect(10, y, 70, 7, 'F');
+            doc.setTextColor(255, 255, 255); // Texto blanco sobre color de estado
+            doc.text(`Estado General: ${report.status}`, 12, y + 5);
+            doc.setTextColor(30, 30, 30); // Volver al gris oscuro
+
+            y += 10;
+            
+            // Observaciones (4.)
+            const observations = report.observations || 'No se registraron observaciones adicionales.';
+            doc.text(`Observaciones Generales:`, 10, y);
+            y += 5;
+            const splitText = doc.splitTextToSize(observations, 180);
+            doc.text(splitText, 10, y);
+            y += (splitText.length * 5) + 5;
+            
+            // Footer
+            if (y < 280) y = 280; // Asegurar que el footer esté cerca del final
+            doc.setFontSize(9);
+            doc.setTextColor(150);
+            doc.text(`Ficha generada por ID: ${userId}`, 10, y + 10);
+            doc.text(`Receptor de Email (Simulado): ${report.emailRecipient || 'No Especificado'}`, 100, y + 10);
+
+            return doc.output('blob');
+        }
+
+        // Función para renderizar los gráficos de tendencia (Chart.js)
+        let currentChartInstance = null;
+        let hoursChartInstance = null;
+
+        function renderTrends(reports) {
+            const trendMessage = document.getElementById('trendMessage');
+            
+            const processedReports = reports.map(report => {
+                let totalMeasuredCurrent = 0;
+                let count = 0;
+                if (report.componentReadings && Array.isArray(report.componentReadings)) {
+                    report.componentReadings.forEach(c => {
+                        const measured = parseFloat(c.measured);
+                        if (!isNaN(measured)) {
+                            totalMeasuredCurrent += measured;
+                            count++;
+                        }
+                    });
+                }
+                const avgCurrent = count > 0 ? totalMeasuredCurrent / count : null;
+                const runningHours = report.runningHours ? parseInt(report.runningHours) : null;
+                
+                return {
+                    timestamp: report.timestamp,
+                    date: new Date(report.timestamp).toLocaleDateString('es-ES'),
+                    avgCurrent: avgCurrent,
+                    runningHours: runningHours
+                };
+            }).filter(r => r.avgCurrent !== null || r.runningHours !== null)
+              .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+
+            if (currentChartInstance) currentChartInstance.destroy();
+            if (hoursChartInstance) hoursChartInstance.destroy();
+
+            if (processedReports.length < 2) {
+                trendMessage.textContent = 'Se necesitan al menos 2 registros válidos para mostrar tendencias.';
+                return;
+            }
+            
+            trendMessage.textContent = `Mostrando tendencia de ${processedReports.length} registros.`;
+
+            const labels = processedReports.map(r => r.date);
+            const currentData = processedReports.map(r => r.avgCurrent);
+            const hoursData = processedReports.map(r => r.runningHours);
+            
+            currentChartInstance = new Chart(document.getElementById('currentChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Corriente Medida Promedio (A)',
+                        data: currentData,
+                        borderColor: 'rgb(59, 130, 246)', 
+                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                        tension: 0.2,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { title: { display: true, text: 'Tendencia de Corriente Medida Promedio (A)' } },
+                    scales: { y: { beginAtZero: true, title: { display: true, text: 'Amperios (A)' } } }
+                }
+            });
+
+            hoursChartInstance = new Chart(document.getElementById('hoursChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Horas de Funcionamiento (h)',
+                        data: hoursData,
+                        borderColor: 'rgb(234, 88, 12)', 
+                        backgroundColor: 'rgba(251, 146, 60, 0.2)',
+                        tension: 0.2,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { title: { display: true, text: 'Tendencia de Horas de Funcionamiento (h)' } },
+                    scales: { y: { beginAtZero: true, title: { display: true, text: 'Horas (h)' } } }
+                }
+            });
+        }
+
+
+        // Función para guardar la ficha en Firestore
+        document.getElementById('reportForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            if (!isAuthReady) {
+                showModal('Error', 'La autenticación no está lista. Por favor, espera un momento y vuelve a intentarlo.');
+                return;
+            }
+            
+            // --- 1. Obtener datos de la tabla de componentes (Corriente) ---
+            const componentReadings = [];
+            let allComponentsValid = true;
+            document.querySelectorAll('#componentReadingsBody tr').forEach(row => {
+                const nameInput = row.querySelector('.component-name');
+                const nominalInput = row.querySelector('.component-nominal');
+                const measuredInput = row.querySelector('.component-measured');
+
+                const name = nameInput.value.trim();
+                const nominal = parseFloat(nominalInput.value);
+                const measured = parseFloat(measuredInput.value);
+
+                if (!name || isNaN(nominal) || isNaN(measured)) {
+                    allComponentsValid = false;
+                }
+                
+                componentReadings.push({
+                    name: name,
+                    nominal: nominal,
+                    measured: measured
+                });
+            });
+
+            if (!allComponentsValid) {
+                showModal('Advertencia', 'Asegúrate de que todos los campos de la tabla de Corriente estén llenos con valores válidos.');
+                return;
+            }
+            
+            // --- 2. Obtener resultados de las listas de verificación detalladas ---
+            const checklistsResults = getChecklistResults();
+            let allChecklistsValid = true;
+            for (const section in checklistsResults) {
+                if (checklistsResults[section].some(r => r.status === 'PENDIENTE')) {
+                    allChecklistsValid = false;
+                    break;
+                }
+            }
+
+            if (!allChecklistsValid) {
+                 showModal('Advertencia', 'Asegúrate de responder todos los puntos de inspección en las Listas de Verificación Detalladas (Bombas y Tablero).');
+                 return;
+            }
+
+
+            // --- 3. Recolección de datos generales ---
+            const reportData = {
+                date: document.getElementById('date').value,
+                equipment: document.getElementById('equipment').value,
+                inspector: document.getElementById('inspector').value,
+                runningHours: document.getElementById('runningHours').value ? parseInt(document.getElementById('runningHours').value) : null, 
+                
+                componentReadings: componentReadings, 
+                checklists: checklistsResults, // NUEVO: Listas de verificación
+                
+                observations: document.getElementById('observations').value,
+                status: document.querySelector('input[name="status"]:checked').value,
+                emailRecipient: document.getElementById('emailRecipient').value,
+                timestamp: Date.now(), 
+            };
+
+            const saveButton = document.getElementById('saveButton');
+            saveButton.disabled = true;
+            saveButton.textContent = 'Guardando y Generando...';
+
+            try {
+                // 4. Guardar en Firestore
+                const docRef = await addDoc(collection(db, collectionPath), reportData);
+                const newDocId = docRef.id;
+
+                // 5. Cargar librerías y generar PDF
+                const autoTableScript = document.createElement('script');
+                autoTableScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
+                document.head.appendChild(autoTableScript);
+                await new Promise(resolve => autoTableScript.onload = resolve); 
+                
+                saveButton.textContent = 'Generando PDF...';
+                const pdfBlob = await generatePDF(reportData, newDocId);
+                
+                // 6. Simular Envío de Correo
+                saveButton.textContent = 'Enviando Correo...';
+                const emailRecipient = document.getElementById('emailRecipient').value;
+                const emailSent = await sendEmail(reportData, emailRecipient);
+                
+                let successMessage = 'La Ficha se ha guardado y el PDF está listo para descargar.';
+                if (emailSent) {
+                    successMessage = `Ficha guardada, PDF generado, y correo (simulado) enviado a ${emailRecipient}.`;
+                }
+
+                // 7. Descargar PDF
+                const pdfUrl = URL.createObjectURL(pdfBlob);
+                const link = document.createElement('a');
+                link.href = pdfUrl;
+                link.download = `Reporte_${reportData.equipment}_${reportData.date}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(pdfUrl);
+
+                showModal('Éxito', successMessage);
+                document.getElementById('reportForm').reset();
+                document.getElementById('date').valueAsDate = new Date(); 
+                componentReadingsBody.innerHTML = ''; 
+                addComponentRow();
+                initializeChecklists(); // Reinicializar para asegurar que los radios estén desmarcados
+
+
+            } catch (error) {
+                console.error("Error en el proceso:", error);
+                showModal('Error', `Hubo un error. Detalles: ${error.message}`);
+            } finally {
+                saveButton.disabled = false;
+                saveButton.textContent = 'Guardar Ficha, Generar PDF y Enviar';
+            }
+        });
+
+        // Función para cargar el historial con onSnapshot
+        function loadHistory() {
+            if (!isAuthReady) return;
+
+            const historyList = document.getElementById('historyList');
+
+            try {
+                const reportsCol = collection(db, collectionPath);
+                const q = query(reportsCol);
+
+                // Escucha en tiempo real de los cambios
+                onSnapshot(q, (querySnapshot) => {
+                    historyList.innerHTML = '';
+                    const reports = [];
+                    querySnapshot.forEach(doc => {
+                        reports.push({ id: doc.id, ...doc.data() });
+                    });
+
+                    // Almacenar globalmente para gráficos
+                    globalReports = reports;
+
+                    // Ordenar por timestamp localmente (descendente)
+                    reports.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+                    if (reports.length === 0) {
+                        historyList.innerHTML = '<p class="text-center text-gray-500 p-4">Aún no hay fichas guardadas en tu historial.</p>';
+                        return;
+                    }
+
+                    reports.forEach(report => {
+                        const reportDate = new Date(report.timestamp).toLocaleDateString('es-ES', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                        let statusColor = 'bg-gray-200 text-gray-800';
+                        if (report.status === 'OK') statusColor = 'bg-green-100 text-green-800';
+                        if (report.status === 'Requiere Acción') statusColor = 'bg-yellow-100 text-yellow-800';
+                        if (report.status === 'Crítico') statusColor = 'bg-red-100 text-red-800';
+
+                        // Cálculo del promedio de Corriente Medida para el historial
+                        let totalMeasuredCurrent = 0;
+                        let count = 0;
+                        if (report.componentReadings && Array.isArray(report.componentReadings)) {
+                             report.componentReadings.forEach(c => {
+                                const measured = parseFloat(c.measured);
+                                if (!isNaN(measured)) {
+                                    totalMeasuredCurrent += measured;
+                                    count++;
+                                }
+                            });
+                        }
+                        const avgCurrentDisplay = count > 0 ? (totalMeasuredCurrent / count).toFixed(2) : 'N/A';
+                        const componentCount = report.componentReadings ? report.componentReadings.length : 0;
+                        const componentInfo = `${componentCount} Motores | Promedio Corriente: ${avgCurrentDisplay} A`;
+
+
+                        const reportElement = document.createElement('div');
+                        reportElement.className = 'flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-gray-50 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition duration-200';
+                        reportElement.innerHTML = `
+                            <div class="flex-1 min-w-0 pr-4 mb-2 sm:mb-0">
+                                <p class="text-sm font-semibold truncate text-blue-600">${report.equipment} (${report.inspector || 'N/A'})</p>
+                                <p class="text-xs text-gray-500">${reportDate} | Horas: ${report.runningHours || 'N/A'} h</p>
+                                <p class="text-xs text-gray-700">${componentInfo}</p>
+                                <span class="inline-block px-2 py-0.5 mt-1 text-xs font-medium rounded-full ${statusColor}">
+                                    ${report.status}
+                                </span>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="px-4 py-2 bg-blue-500 text-white text-sm rounded-full hover:bg-blue-600 transition duration-200 generate-report-btn" data-doc-id="${report.id}">Descargar PDF</button>
+                            </div>
+                        `;
+                        historyList.appendChild(reportElement);
+                    });
+
+                    // Añadir evento a los botones de "Generar PDF" del historial
+                    document.querySelectorAll('.generate-report-btn').forEach(button => {
+                        button.addEventListener('click', async (e) => {
+                            const docId = e.target.dataset.docId;
+                            e.target.disabled = true;
+                            e.target.textContent = 'Generando...';
+                            try {
+                                // Cargar autotable si no está cargado
+                                if (!window.jspdf.jsPDF.prototype.autoTable) {
+                                    const autoTableScript = document.createElement('script');
+                                    autoTableScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
+                                    document.head.appendChild(autoTableScript);
+                                    await new Promise(resolve => autoTableScript.onload = resolve);
+                                }
+                                
+                                const docRef = doc(db, collectionPath, docId);
+                                const docSnap = await getDoc(docRef);
+                                if (docSnap.exists()) {
+                                    const report = docSnap.data();
+                                    const pdfBlob = await generatePDF(report, docId);
+
+                                    // Descargar PDF
+                                    const pdfUrl = URL.createObjectURL(pdfBlob);
+                                    const link = document.createElement('a');
+                                    link.href = pdfUrl;
+                                    link.download = `Reporte_${report.equipment}_${report.date}_${docId.substring(0, 5)}.pdf`;
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    document.body.removeChild(link);
+                                    URL.revokeObjectURL(pdfUrl);
+
+                                    showModal('Descarga Exitosa', 'El PDF de la ficha seleccionada se ha generado y descargado.');
+                                } else {
+                                    showModal('Error', 'La ficha no se encontró.');
+                                }
+                            } catch (error) {
+                                console.error("Error al generar PDF:", error);
+                                showModal('Error', 'Hubo un error al intentar generar o descargar el PDF.');
+                            } finally {
+                                e.target.disabled = false;
+                                e.target.textContent = 'Descargar PDF';
+                            }
+                        });
+                    });
+
+                    // Si la pestaña de tendencias está activa, renderizar gráficos inmediatamente.
+                    if (document.getElementById('trends').classList.contains('active')) {
+                        renderTrends(globalReports);
+                    }
+                });
+
+            } catch (error) {
+                console.error("Error al configurar el listener del historial:", error);
+                historyList.innerHTML = '<p class="text-red-500 text-center p-4">Hubo un error al cargar el historial. Intenta recargar la página.</p>';
+            }
+        }
+
+        // Llamar a la función de inicialización de Firebase al cargar el script
+        initializeFirebase();
+
+        // Establecer la fecha actual por defecto al cargar el script
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('date').valueAsDate = new Date();
+        });
+
+    </script>
+</body>
+
+</html>
